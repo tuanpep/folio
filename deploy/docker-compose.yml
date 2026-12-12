@@ -1,9 +1,16 @@
 name: folio
+
+# Images are built on GitHub Actions and pushed to GHCR; the VPS only pulls.
+# FOLIO_TAG is set to the commit SHA by the deploy workflow (defaults to latest).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   backend:
-    build:
-      context: ./source/backend
-      dockerfile: ../../backend.Dockerfile
+    image: ghcr.io/tuanpep/folio-backend:${FOLIO_TAG:-latest}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -17,23 +24,24 @@ services:
     volumes:
       - /opt/folio/data:/data
     expose: ["8080"]
+    mem_limit: 512m
+    memswap_limit: 768m
+    logging: *logging
 
   frontend:
-    build:
-      context: ./source/frontend
-      dockerfile: ../../frontend.Dockerfile
-      args:
-        BACKEND_URL: http://backend:8080
-        NEXT_PUBLIC_SITE_URL: http://72.18.214.233
-        NEXT_PUBLIC_SITE_NAME: Folio
+    image: ghcr.io/tuanpep/folio-frontend:${FOLIO_TAG:-latest}
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:8080
       NEXT_PUBLIC_SITE_URL: http://72.18.214.233
+      NODE_OPTIONS: --max-old-space-size=384
     depends_on:
       backend:
         condition: service_healthy
     expose: ["3000"]
+    mem_limit: 640m
+    memswap_limit: 896m
+    logging: *logging
 
   caddy:
     image: caddy:2
@@ -51,6 +59,8 @@ services:
         condition: service_healthy
       frontend:
         condition: service_healthy
+    mem_limit: 128m
+    logging: *logging
 
 volumes:
   caddy_data:

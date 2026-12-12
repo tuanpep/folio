@@ -75,7 +75,7 @@ Every new note gets a 1200×630 cover even when you never upload a file. Themes:
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, then `npm ci`, `typecheck`, `lint`, `build`. The aggregate **CI OK** job is the required status check on `main`.
-- **Deploy** (`.github/workflows/deploy.yml`) runs after CI passes on `main` (or manually from the Actions tab). It rsyncs the repo to the VPS, runs `docker compose up -d --build`, and health-checks `/api/health` and `/`. Runs are serialized in the `production-vps` concurrency group and never cancelled.
+- **Deploy** (`.github/workflows/deploy.yml`) runs after CI passes on `main` (or manually from the Actions tab). GitHub Actions builds the backend and frontend images and pushes them to GHCR (`ghcr.io/tuanpep/folio-backend`, `ghcr.io/tuanpep/folio-frontend`, tagged `latest` and the commit SHA). The VPS only receives `docker-compose.yml` and the `Caddyfile`, pulls the images, and restarts with `docker compose up -d --wait`; the job then health-checks `/api/health` and `/`. Nothing compiles on the VPS. Runs are serialized in the `production-vps` concurrency group and never cancelled.
 - **Dependabot** opens weekly updates for cargo, npm, GitHub Actions and Docker.
 - `deploy/` holds the production Compose file, Caddyfile and Dockerfiles. Secrets (`.env`, the Caddy basic-auth file) live only on the server.
 

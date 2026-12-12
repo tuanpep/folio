@@ -1,6 +1,7 @@
 name: Deploy
 
-# Runs after CI succeeds on main, or manually from the Actions tab.
+# After CI passes on main (or manually): build images on GitHub Actions, push
+# them to GHCR, then have the VPS pull and restart. Nothing compiles on the VPS.
 on:
   workflow_run:
     workflows: [CI]
@@ -16,30 +17,83 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/tuanpep/folio
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  SITE_URL: ${{ vars.PUBLIC_URL || 'http://72.18.214.233' }}
+
 jobs:
-  deploy:
-    name: Deploy to VPS
-    # Only deploy commits that passed CI on a push to main (or a manual run).
+  images:
+    name: Build image (${{ matrix.service }})
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          file: deploy/${{ matrix.service }}.Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:latest
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:${{ env.DEPLOY_SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.DEPLOY_SHA }}
+          build-args: |
+            BACKEND_URL=http://backend:8080
+            NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
+            NEXT_PUBLIC_SITE_NAME=Folio
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    name: Deploy to VPS
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
-      url: ${{ vars.PUBLIC_URL }}
+      url: ${{ vars.PUBLIC_URL || 'http://72.18.214.233' }}
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_USER: ${{ secrets.VPS_USER }}
       DEPLOY_DIR: /opt/folio
-      PUBLIC_URL: ${{ vars.PUBLIC_URL || format('http://{0}', secrets.VPS_HOST) }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # Deploy exactly the commit CI validated, not whatever main moved to since.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.DEPLOY_SHA }}
           persist-credentials: false
+          sparse-checkout: deploy
 
       - name: Configure SSH
         env:
@@ -61,41 +115,35 @@ jobs:
             ServerAliveInterval 30
           EOF
 
-      # Preserved on the server (never sent, never deleted): data/, backups/, .env,
-      # caddy/ (basic-auth file), deploy.log. Only source/ is mirrored with --delete.
-      - name: Sync application source
-        run: |
-          rsync -az --delete \
-            --exclude '.git/' --exclude '.github/' --exclude 'deploy/' \
-            --exclude 'backend/target/' --exclude 'backend/data/' \
-            --exclude 'frontend/node_modules/' --exclude 'frontend/.next/' \
-            --exclude '.env' --exclude '.env.local' \
-            ./ vps:"$DEPLOY_DIR/source/"
+      # Only these two files are sent. .env, caddy/auth.caddy, data/ and
+      # backups/ stay on the server untouched.
+      - name: Copy Compose file and Caddyfile
+        run: rsync -az deploy/docker-compose.yml deploy/Caddyfile vps:"$DEPLOY_DIR/"
 
-      - name: Sync Compose, Caddy and Dockerfiles
-        run: |
-          rsync -az \
-            deploy/docker-compose.yml deploy/Caddyfile \
-            deploy/backend.Dockerfile deploy/frontend.Dockerfile \
-            vps:"$DEPLOY_DIR/"
-
-      - name: Build and restart containers
+      - name: Log the VPS in to GHCR (job-scoped token)
         env:
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | ssh vps "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+
+      - name: Pull images and restart
         run: |
-          ssh vps "DEPLOY_DIR='$DEPLOY_DIR' DEPLOY_SHA='$DEPLOY_SHA' bash -se" <<'REMOTE'
+          ssh vps "DEPLOY_DIR='$DEPLOY_DIR' FOLIO_TAG='$DEPLOY_SHA' bash -se" <<'REMOTE'
           set -euo pipefail
           cd "$DEPLOY_DIR"
           test -f .env || { echo "::error::$DEPLOY_DIR/.env is missing"; exit 1; }
+          export FOLIO_TAG
           docker compose config -q
-          docker compose up -d --build --remove-orphans
-          docker image prune -f
-          echo "$DEPLOY_SHA $(date -u +%FT%TZ)" >> .deployed_shas
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans --wait --wait-timeout 180
+          docker image prune -af
+          echo "$FOLIO_TAG $(date -u +%FT%TZ)" >> .deployed_shas
           tail -n 20 .deployed_shas > .deployed_shas.tmp && mv .deployed_shas.tmp .deployed_shas
           docker compose ps
           REMOTE
 
       - name: Health check
+        env:
+          PUBLIC_URL: ${{ vars.PUBLIC_URL || format('http://{0}', secrets.VPS_HOST) }}
         run: |
           check() {
             local url="$1" tries=30
@@ -115,6 +163,8 @@ jobs:
           fi
           exit "$rc"
 
-      - name: Remove SSH key
+      - name: Log the VPS out of GHCR and remove SSH key
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: |
+          ssh vps "docker logout ghcr.io" || true
+          rm -f ~/.ssh/deploy_key
