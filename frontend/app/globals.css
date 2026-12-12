@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3efe6;
+  --ink: #1c1915;
+  --muted: #6d655c;
+  --line: #e3d9cb;
+  --card: #fffdf8;
+  --pine: #0f6e56;
+  --pine-deep: #0b5344;
+  --clay: #b4532a;
+  --foam: #e7f3ef;
+}
+
+@theme inline {
+  --font-sans: var(--font-outfit), "Segoe UI", sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-pine: var(--pine);
+  --color-pine-deep: var(--pine-deep);
+  --color-clay: var(--clay);
+  --color-foam: var(--foam);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-outfit), "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: #d7efe6;
+}
+
+.prose-folio {
+  font-size: 1.075rem;
+  line-height: 1.7;
+  color: #2a261f;
+}
+
+.prose-folio > * + * {
+  margin-top: 1.05rem;
+}
+
+.prose-folio h2,
+.prose-folio h3 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  color: var(--ink);
+  line-height: 1.2;
+  margin-top: 2rem;
+}
+
+.prose-folio h2 {
+  font-size: 1.7rem;
+}
+
+.prose-folio h3 {
+  font-size: 1.3rem;
+}
+
+.prose-folio a {
+  color: var(--pine-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose-folio ul,
+.prose-folio ol {
+  padding-left: 1.25rem;
+}
+
+.prose-folio ul {
+  list-style: disc;
+}
+
+.prose-folio ol {
+  list-style: decimal;
+}
+
+.prose-folio blockquote {
+  border-left: 3px solid var(--clay);
+  padding-left: 1rem;
+  color: #4d463e;
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+.prose-folio :not(pre) > code {
+  background: #efe6d8;
+  border-radius: 0.3rem;
+  padding: 0.08em 0.35em;
+  font-size: 0.9em;
+}
+
+.prose-folio pre {
+  background: #1c1915;
+  color: #f6f1e7;
+  border-radius: 0.9rem;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+
+.prose-folio pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: 0.86rem;
+}
+
+.prose-folio img {
+  border-radius: 0.9rem;
+  width: 100%;
+  height: auto;
+}
+
+.prose-folio table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.prose-folio th,
+.prose-folio td {
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  padding: 0.45rem 0.4rem;
+}

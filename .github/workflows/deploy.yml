@@ -1,0 +1,120 @@
+name: Deploy
+
+# Runs after CI succeeds on main, or manually from the Actions tab.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a deploy that is already running; queue the next one instead.
+concurrency:
+  group: production-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    # Only deploy commits that passed CI on a push to main (or a manual run).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      DEPLOY_DIR: /opt/folio
+      PUBLIC_URL: ${{ vars.PUBLIC_URL || format('http://{0}', secrets.VPS_HOST) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Deploy exactly the commit CI validated, not whatever main moved to since.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      # Preserved on the server (never sent, never deleted): data/, backups/, .env,
+      # caddy/ (basic-auth file), deploy.log. Only source/ is mirrored with --delete.
+      - name: Sync application source
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' --exclude '.github/' --exclude 'deploy/' \
+            --exclude 'backend/target/' --exclude 'backend/data/' \
+            --exclude 'frontend/node_modules/' --exclude 'frontend/.next/' \
+            --exclude '.env' --exclude '.env.local' \
+            ./ vps:"$DEPLOY_DIR/source/"
+
+      - name: Sync Compose, Caddy and Dockerfiles
+        run: |
+          rsync -az \
+            deploy/docker-compose.yml deploy/Caddyfile \
+            deploy/backend.Dockerfile deploy/frontend.Dockerfile \
+            vps:"$DEPLOY_DIR/"
+
+      - name: Build and restart containers
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ssh vps "DEPLOY_DIR='$DEPLOY_DIR' DEPLOY_SHA='$DEPLOY_SHA' bash -se" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          test -f .env || { echo "::error::$DEPLOY_DIR/.env is missing"; exit 1; }
+          docker compose config -q
+          docker compose up -d --build --remove-orphans
+          docker image prune -f
+          echo "$DEPLOY_SHA $(date -u +%FT%TZ)" >> .deployed_shas
+          tail -n 20 .deployed_shas > .deployed_shas.tmp && mv .deployed_shas.tmp .deployed_shas
+          docker compose ps
+          REMOTE
+
+      - name: Health check
+        run: |
+          check() {
+            local url="$1" tries=30
+            for i in $(seq 1 "$tries"); do
+              if curl -fsS --max-time 10 -o /dev/null "$url"; then
+                echo "OK   $url (attempt $i)"; return 0
+              fi
+              echo "wait $url (attempt $i/$tries)"; sleep 5
+            done
+            echo "::error::unhealthy: $url"; return 1
+          }
+          rc=0
+          check "$PUBLIC_URL/api/health" || rc=1
+          check "$PUBLIC_URL/" || rc=1
+          if [ "$rc" -ne 0 ]; then
+            ssh vps "cd $DEPLOY_DIR && docker compose ps && docker compose logs --tail=80" || true
+          fi
+          exit "$rc"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

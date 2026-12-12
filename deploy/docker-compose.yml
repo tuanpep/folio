@@ -1,0 +1,57 @@
+name: folio
+services:
+  backend:
+    build:
+      context: ./source/backend
+      dockerfile: ../../backend.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BIND_ADDR: 0.0.0.0:8080
+      DATABASE_URL: sqlite:///data/blog.db
+      MEDIA_DIR: /data/media
+      SITE_URL: http://72.18.214.233
+      PUBLIC_BASE_URL: http://72.18.214.233
+      SITE_NAME: Folio
+      SEED_DEMO: "true"
+    volumes:
+      - /opt/folio/data:/data
+    expose: ["8080"]
+
+  frontend:
+    build:
+      context: ./source/frontend
+      dockerfile: ../../frontend.Dockerfile
+      args:
+        BACKEND_URL: http://backend:8080
+        NEXT_PUBLIC_SITE_URL: http://72.18.214.233
+        NEXT_PUBLIC_SITE_NAME: Folio
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8080
+      NEXT_PUBLIC_SITE_URL: http://72.18.214.233
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose: ["3000"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/auth.caddy:/etc/caddy/auth.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
