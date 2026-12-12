@@ -1,3 +1,11 @@
+:root {
+  --folio-hairline: color-mix(in srgb, var(--mantine-color-default-border) 90%, transparent);
+  --folio-surface: var(--mantine-color-body);
+  --folio-elevated: color-mix(in srgb, var(--mantine-color-body) 92%, var(--mantine-color-folio-filled) 8%);
+  --folio-read: var(--font-reading), Georgia, "Times New Roman", serif;
+  --folio-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 html,
 body {
   min-height: 100%;
@@ -5,39 +13,214 @@ body {
 
 body {
   margin: 0;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--mantine-color-folio-filled) 10%, transparent), transparent 60%),
+    radial-gradient(900px 420px at 100% 0%, color-mix(in srgb, var(--mantine-color-folio-filled) 7%, transparent), transparent 55%),
+    var(--mantine-color-body);
 }
 
 .folio-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
+}
+
+[data-mantine-color-scheme="dark"] {
+  --mantine-color-text: #f4f4f5;
+}
+
+[data-mantine-color-scheme="dark"] .folio-md h2,
+[data-mantine-color-scheme="dark"] .folio-md h3,
+[data-mantine-color-scheme="dark"] h1,
+[data-mantine-color-scheme="dark"] h2,
+[data-mantine-color-scheme="dark"] h3,
+[data-mantine-color-scheme="dark"] .mantine-Title-root {
+  color: #fafafa;
+}
+
+[data-mantine-color-scheme="dark"] .mantine-Spotlight-action[data-selected] {
+  background: color-mix(in srgb, var(--mantine-color-folio-filled) 28%, #111) !important;
+  color: #f8fafc;
 }
 
 .folio-header {
   position: sticky;
   top: 0;
-  z-index: 100;
-  backdrop-filter: blur(16px);
-  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  z-index: 200;
+  backdrop-filter: saturate(1.2) blur(14px);
+  background: color-mix(in srgb, var(--mantine-color-body) 78%, transparent);
+  border-bottom: 1px solid var(--folio-hairline);
+}
+
+.folio-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  z-index: 300;
+  background: var(--mantine-color-folio-filled);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.folio-cover-fallback {
+  display: grid;
+  place-items: end start;
+  aspect-ratio: 16 / 9;
+  padding: 1.25rem;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--mantine-color-folio-filled) 28%, #111) 0%, #111 55%, #1f2937 100%);
+  color: #f8fafc;
+}
+
+.folio-md {
+  font-family: var(--folio-read);
+  font-size: 1.125rem;
+  line-height: 1.75;
+  max-width: 70ch;
+}
+
+.folio-md > * + * {
+  margin-top: 1.15rem;
+}
+
+.folio-md h2,
+.folio-md h3 {
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+  scroll-margin-top: 6rem;
+  line-height: 1.25;
+}
+
+.folio-md h2 {
+  margin-top: 2.4rem;
+  font-size: 1.7rem;
+}
+
+.folio-md h3 {
+  margin-top: 1.8rem;
+  font-size: 1.3rem;
+}
+
+.folio-md a {
+  color: var(--mantine-color-folio-filled);
+  text-underline-offset: 3px;
+}
+
+.folio-md blockquote {
+  margin: 1.5rem 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--mantine-color-folio-filled);
+  background: color-mix(in srgb, var(--mantine-color-folio-light) 55%, transparent);
+  border-radius: 0 0.6rem 0.6rem 0;
+  color: var(--mantine-color-text);
+}
+
+.folio-md :not(pre) > code {
+  font-family: var(--folio-mono);
+  font-size: 0.9em;
+  padding: 0.12em 0.35em;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--mantine-color-default-hover) 80%, transparent);
 }
 
 .folio-md pre {
-  background: #1c1915;
-  color: #f6f3ee;
-  padding: 1rem 1.15rem;
-  border-radius: var(--mantine-radius-md);
-  overflow-x: auto;
-}
-
-.folio-md pre code.hljs {
+  margin: 0;
   background: transparent;
   padding: 0;
-  font-size: 0.92rem;
+  overflow: visible;
+}
+
+.folio-code-block {
+  border: 1px solid var(--folio-hairline);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+  background: #0f1115;
+  color: #e8eaed;
+}
+
+.folio-code-block__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, #fff 10%, transparent);
+  background: color-mix(in srgb, #fff 4%, transparent);
+  font-family: var(--font-sans), sans-serif;
+}
+
+.folio-code-block pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+
+.folio-code-block pre code.hljs {
+  background: transparent;
+  padding: 0;
+  font-family: var(--folio-mono);
+  font-size: 0.88rem;
 }
 
 .folio-md img {
   max-width: 100%;
   height: auto;
   border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--folio-hairline);
+}
+
+.folio-md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  font-family: var(--font-sans), sans-serif;
+}
+
+.folio-md th,
+.folio-md td {
+  border-bottom: 1px solid var(--folio-hairline);
+  text-align: left;
+  padding: 0.55rem 0.4rem;
+}
+
+.folio-md ul,
+.folio-md ol {
+  padding-left: 1.3rem;
+}
+
+.folio-card {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.folio-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px color-mix(in srgb, #000 8%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-folio-filled) 35%, var(--mantine-color-default-border));
+}
+
+.folio-article-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 48px;
+  margin-top: 40px;
+  align-items: start;
+}
+
+@media (max-width: 75em) {
+  .folio-article-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-card,
+  .folio-progress {
+    transition: none;
+  }
+
+  .folio-card:hover {
+    transform: none;
+  }
 }

@@ -2,19 +2,24 @@
 
 import { ActionIcon, useMantineColorScheme } from "@mantine/core";
 import { IconMoon, IconSun } from "@tabler/icons-react";
+import { useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 export function ColorSchemeToggle() {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
-  const dark = colorScheme === "dark";
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const dark = mounted && colorScheme === "dark";
+
   return (
     <ActionIcon
       variant="default"
       size="lg"
-      radius="xl"
+      radius="md"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setColorScheme(dark ? "light" : "dark")}
     >
-      {dark ? <IconSun size={18} /> : <IconMoon size={18} />}
+      {dark ? <IconSun size={18} stroke={1.5} /> : <IconMoon size={18} stroke={1.5} />}
     </ActionIcon>
   );
 }
