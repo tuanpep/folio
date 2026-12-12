@@ -35,7 +35,7 @@ jobs:
       DEPLOY_DIR: /opt/folio
       PUBLIC_URL: ${{ vars.PUBLIC_URL || format('http://{0}', secrets.VPS_HOST) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Deploy exactly the commit CI validated, not whatever main moved to since.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
