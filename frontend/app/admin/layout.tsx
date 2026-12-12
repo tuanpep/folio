@@ -1,3 +1,4 @@
+import { Container, Stack, Text, Title } from "@mantine/core";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/AdminNav";
@@ -10,20 +11,32 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="folio-shell">
       <SiteHeader desk />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-8">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-clay">Desk</p>
-            <h1 className="mt-1 font-serif text-4xl text-ink">Publish the note, then the post.</h1>
-          </div>
-          <Suspense fallback={<div className="h-9 w-48 rounded-full bg-[#ebe4d8]" />}>
-            <AdminNav />
-          </Suspense>
-        </div>
-        {children}
+      <Container size="lg" py="xl" style={{ flex: 1 }}>
+        <Stack gap="lg">
+          <GroupHeader />
+          {children}
+        </Stack>
+      </Container>
+    </div>
+  );
+}
+
+function GroupHeader() {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "flex-end" }}>
+      <div>
+        <Text size="xs" tt="uppercase" c="teal" fw={700} style={{ letterSpacing: "0.18em" }}>
+          Desk
+        </Text>
+        <Title order={1} mt={4} fz={36}>
+          Write the note.
+        </Title>
       </div>
+      <Suspense>
+        <AdminNav />
+      </Suspense>
     </div>
   );
 }

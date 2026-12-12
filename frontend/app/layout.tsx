@@ -1,32 +1,39 @@
+import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
+import "./globals.css";
+
+import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import type { Metadata } from "next";
 import { Fraunces, Outfit } from "next/font/google";
-import "./globals.css";
+import { Providers } from "@/components/Providers";
+import { siteName, siteUrl } from "@/lib/format";
 
 const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-sans",
 });
 
 const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-serif",
 });
 
-const siteName = process.env.NEXT_PUBLIC_SITE_NAME ?? "Folio";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const name = siteName();
+const url = siteUrl();
+const description = "Essays from a developer writing desk.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(url),
   title: {
-    default: siteName,
-    template: `%s · ${siteName}`,
+    default: name,
+    template: `%s · ${name}`,
   },
-  description: "Essays from a developer writing desk, with a social post ready beside each one.",
+  description,
   openGraph: {
     type: "website",
-    siteName,
-    title: siteName,
-    description: "Essays from a developer writing desk, with a social post ready beside each one.",
+    siteName: name,
+    title: name,
+    description,
   },
   twitter: {
     card: "summary_large_image",
@@ -35,8 +42,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+    <html lang="en" {...mantineHtmlProps} className={`${outfit.variable} ${fraunces.variable}`}>
+      <head>
+        <ColorSchemeScript defaultColorScheme="light" />
+      </head>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

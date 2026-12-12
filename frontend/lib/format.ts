@@ -14,22 +14,15 @@ export function readingLabel(minutes: number): string {
   return `${Math.max(1, minutes)} min read`;
 }
 
+function envOr(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+}
+
 export function siteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return envOr(process.env.NEXT_PUBLIC_SITE_URL, "http://localhost:3000").replace(/\/$/, "");
 }
 
 export function siteName(): string {
-  return process.env.NEXT_PUBLIC_SITE_NAME ?? "Folio";
-}
-
-export function slugify(value: string): string {
-  const slug = value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || "post";
-}
-
-export function canonicalUrl(slug: string): string {
-  return `${siteUrl().replace(/\/$/, "")}/posts/${slug}`;
+  return envOr(process.env.NEXT_PUBLIC_SITE_NAME, "Folio");
 }

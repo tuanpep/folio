@@ -1,41 +1,53 @@
+"use client";
+
+import { Anchor, Button, Container, Group, Text } from "@mantine/core";
 import Link from "next/link";
+import { ColorSchemeToggle } from "@/components/ColorSchemeToggle";
 import { siteName } from "@/lib/format";
 
 export function SiteHeader({ desk = false }: { desk?: boolean }) {
   return (
-    <header className="border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4">
-        <Link href="/" className="group flex items-baseline gap-3">
-          <span className="font-serif text-2xl tracking-tight text-ink">{siteName()}</span>
-          <span className="hidden text-xs uppercase tracking-[0.22em] text-muted sm:inline">
-            {desk ? "Desk" : "Field notes"}
-          </span>
-        </Link>
-        <nav className="flex items-center gap-5 text-sm">
-          <Link href="/" className="text-ink hover:text-pine">
-            Writing
-          </Link>
-          <Link
-            href="/admin"
-            className="rounded-full bg-ink px-3.5 py-1.5 text-paper hover:bg-pine-deep"
-          >
-            Desk
-          </Link>
-        </nav>
-      </div>
+    <header className="folio-header">
+      <Container size="lg" h={68}>
+        <Group h="100%" justify="space-between" wrap="nowrap">
+          <Anchor component={Link} href="/" underline="never" c="inherit">
+            <Group gap="sm" wrap="nowrap">
+              <Text ff="var(--font-serif), Georgia, serif" fz={26} fw={560} lh={1}>
+                {siteName()}
+              </Text>
+              <Text visibleFrom="sm" size="xs" tt="uppercase" c="dimmed" style={{ letterSpacing: "0.18em" }}>
+                {desk ? "Desk" : "Field notes"}
+              </Text>
+            </Group>
+          </Anchor>
+          <Group gap="sm" wrap="nowrap">
+            <Anchor component={Link} href="/" c="inherit" underline="hover" size="sm">
+              Writing
+            </Anchor>
+            <Button component={Link} href="/admin" radius="xl" size="compact-md">
+              Desk
+            </Button>
+            <ColorSchemeToggle />
+          </Group>
+        </Group>
+      </Container>
     </header>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-muted">
-        <p>Essays stay on the site. The Page post is the invitation.</p>
-        <Link href="/admin" className="text-pine-deep hover:underline">
-          Open the desk
-        </Link>
-      </div>
+    <footer style={{ marginTop: "auto", borderTop: "1px solid var(--mantine-color-default-border)" }}>
+      <Container size="lg" py="lg">
+        <Group justify="space-between">
+          <Text size="sm" c="dimmed">
+            Essays stay on the site.
+          </Text>
+          <Anchor component={Link} href="/admin" size="sm">
+            Open the desk
+          </Anchor>
+        </Group>
+      </Container>
     </footer>
   );
 }

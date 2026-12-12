@@ -1,7 +1,7 @@
 "use client";
 
-import { NewPostScreen } from "@/components/Editor";
+import { Editor } from "@/components/Editor";
 
 export default function NewPostPage() {
-  return <NewPostScreen />;
+  return <Editor postId={null} />;
 }

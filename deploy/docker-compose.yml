@@ -12,6 +12,8 @@ services:
   backend:
     image: ghcr.io/tuanpep/folio-backend:${FOLIO_TAG:-latest}
     restart: unless-stopped
+    # BOT_API_TOKEN (and ADMIN_TOKEN, if set) come from this file on the server.
+    # /api/bot/* returns 503 until BOT_API_TOKEN is non-empty. Do not commit .env.
     env_file: .env
     environment:
       BIND_ADDR: 0.0.0.0:8080

@@ -3,24 +3,22 @@ name = "folio"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Blog API with social auto-publishing"
+description = "Blog API with a bearer-token bot interface"
 license = "MIT"
 
 [dependencies]
 ab_glyph = "0.2"
 anyhow = "1"
-async-trait = "0.1"
 axum = { version = "0.8.9", features = ["multipart"] }
-base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 dotenvy = "0.15"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 mime_guess = "2"
 regex = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.8.6", features = ["runtime-tokio-rustls", "sqlite", "migrate"] }
+subtle = "2"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.6", features = ["cors", "trace"] }
@@ -32,4 +30,3 @@ uuid = { version = "1", features = ["v4"] }
 http-body-util = "0.1"
 tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
-wiremock = "0.6"

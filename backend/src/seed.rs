@@ -30,6 +30,7 @@ pub async fn seed_if_empty(state: &AppState) -> Result<(), AppError> {
                 cover_image_url: Some(cover),
                 tags: sample.tags,
                 theme: sample.theme.as_str().into(),
+                allow_empty_body: false,
             },
         )
         .await?;
@@ -52,7 +53,7 @@ fn samples() -> [Sample; 2] {
     [
         Sample {
             title: "Shipping a Rust API without the ceremony".into(),
-            subtitle: Some("SQLite, migrations on startup, and a worker you can actually read.".into()),
+            subtitle: Some("SQLite, migrations on startup, and a process you can actually read.".into()),
             slug: "shipping-a-rust-api-without-the-ceremony".into(),
             tags: vec!["Rust".into(), "SQLite".into()],
             theme: CoverTheme::Ink,
@@ -60,42 +61,38 @@ fn samples() -> [Sample; 2] {
 
 ## What that buys you
 
-- A draft, a schedule, and a public page share one table
+- A draft and a public page share one table
 - Cover cards are generated in-process, so a post is never imageless
-- Social delivery is a queue with a status you can retry
+- The bot API uses the same posts the site already renders
 
 ```rust
 let pool = db::connect(&config.database_url).await?;
 db::migrate(&pool).await?;
 ```
 
-The worker claims a queued row before it talks to Facebook. If the page token is missing, it still validates the Graph request and writes the payload down as a dry run. That is the whole point of being able to rehearse a publish.
-
-Key takeaway: treat the social network as a side effect with a receipt, not as the place the essay lives.
+Key takeaway: the essay lives in one row. Everything else is a view of that row.
 "#
             .into(),
         },
         Sample {
-            title: "The Facebook post should not be the blog post".into(),
-            subtitle: Some("A hook, a few lines, a takeaway, then the link.".into()),
-            slug: "the-facebook-post-should-not-be-the-blog-post".into(),
-            tags: vec!["Writing".into(), "Facebook".into()],
+            title: "A cover should be ready before the headline is".into(),
+            subtitle: Some("1200 by 630, drawn from the title when you do not upload one.".into()),
+            slug: "a-cover-should-be-ready-before-the-headline-is".into(),
+            tags: vec!["Writing".into(), "Design".into()],
             theme: CoverTheme::Ocean,
-            body: r#"Pasting the opening section of an essay into a Page composer makes a wall of text. People scroll. The post that travels is shorter than the thing it points at.
+            body: r#"An essay without an image looks unfinished in a feed and in a link preview. Folio draws a 1200×630 card from the title, the subtitle, and the first tag.
 
 ## A shape that scans
 
-- Open with the point, not the announcement
-- Keep paragraphs to one or two sentences
-- End with one takeaway and the canonical URL
-
-When an API key is configured, Folio asks a model for that shape. When it is not, a deterministic formatter does the same job from the title, the headings, and the list items. Either way you can edit the caption before it is queued.
+- Lead with the point, not the announcement
+- Keep the subtitle to one sentence
+- Let the cover carry the title when the photo is still missing
 
 ```text
-Key takeaway: the essay stays on your site. The post is the invitation.
+ink, ocean, ember, forest, dusk
 ```
 
-Read it on the blog, then decide what the Page should actually say.
+The same card is the Open Graph image. Upload a photo when you have one; until then the generated card is enough.
 "#
             .into(),
         },
