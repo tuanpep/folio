@@ -501,10 +501,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(outcome.external_id.as_deref(), Some("12345_333"));
-        assert_eq!(
-            outcome.payload["url"].as_str().unwrap().ends_with("/feed"),
-            true
-        );
+        assert!(outcome.payload["url"].as_str().unwrap().ends_with("/feed"));
 
         let failing = MockServer::start().await;
         Mock::given(method("POST"))

@@ -186,8 +186,7 @@ pub fn deterministic(input: &EnhanceInput) -> EnhanceOutput {
     let paragraphs = lines
         .iter()
         .take(2)
-        .cloned()
-        .map(|line| truncate_chars(&line, 240))
+        .map(|line| truncate_chars(line, 240))
         .collect::<Vec<_>>();
     let mut bullets = extract_bullets(&input.body_markdown);
     if bullets.is_empty() {
