@@ -13,18 +13,21 @@ export function AdminNav() {
   const pathname = usePathname();
   return (
     <Group gap="xs">
-      {links.map((link) => (
-        <Button
-          key={link.href}
-          component={Link}
-          href={link.href}
-          radius="xl"
-          size="compact-md"
-          variant={pathname === link.href ? "filled" : "default"}
-        >
-          {link.label}
-        </Button>
-      ))}
+      {links.map((link) => {
+        const active = pathname === link.href;
+        return (
+          <Button
+            key={link.href}
+            component={Link}
+            href={link.href}
+            radius="md"
+            size="compact-md"
+            variant={active ? "filled" : "default"}
+          >
+            {link.label}
+          </Button>
+        );
+      })}
     </Group>
   );
 }

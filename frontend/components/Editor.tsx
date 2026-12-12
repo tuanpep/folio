@@ -3,7 +3,6 @@
 import {
   Alert,
   Button,
-  FileButton,
   Group,
   Image,
   Modal,
@@ -11,15 +10,19 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Tabs,
   Text,
   Textarea,
   TextInput,
+  TagsInput,
   Title,
 } from "@mantine/core";
+import { Dropzone, IMAGE_MIME_TYPE } from "@mantine/dropzone";
 import { notifications } from "@mantine/notifications";
-import { IconPhoto, IconUpload } from "@tabler/icons-react";
+import { IconMarkdown, IconPhoto, IconUpload } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
+import { MarkdownBody } from "@/components/MarkdownBody";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   createPost,
@@ -48,7 +51,7 @@ export function Editor({ postId }: { postId: string | null }) {
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [body, setBody] = useState("");
-  const [tags, setTags] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [theme, setTheme] = useState("ink");
   const [cover, setCover] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
@@ -77,7 +80,7 @@ export function Editor({ postId }: { postId: string | null }) {
     setTitle(post.title);
     setSubtitle(post.subtitle ?? "");
     setBody(post.body_markdown);
-    setTags(post.tags.join(", "));
+    setTags(post.tags);
     setTheme(post.theme || "ink");
     setCover(post.cover_image_url);
     setSlug(post.slug);
@@ -89,10 +92,7 @@ export function Editor({ postId }: { postId: string | null }) {
       title: title.trim(),
       subtitle,
       body_markdown: body,
-      tags: tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
+      tags,
       theme,
       cover_image_url: cover ?? "",
     };
@@ -115,12 +115,12 @@ export function Editor({ postId }: { postId: string | null }) {
     try {
       if (!id) {
         const post = await createPost(fields());
-        notifications.show({ message: "Draft saved", color: "teal" });
+        notifications.show({ message: "Draft saved", color: "folio" });
         router.push(`/admin/posts/${post.id}`);
         return;
       }
       applyPost(await updatePost(id, fields()));
-      notifications.show({ message: "Saved", color: "teal" });
+      notifications.show({ message: "Saved", color: "folio" });
     } catch (err: unknown) {
       setError(messageOf(err));
     } finally {
@@ -132,17 +132,17 @@ export function Editor({ postId }: { postId: string | null }) {
     if (!requireFields()) return;
     setBusy("publish");
     try {
-      let postId = id;
-      if (!postId) {
+      let currentId = id;
+      if (!currentId) {
         const created = await createPost(fields());
-        postId = created.id;
+        currentId = created.id;
       } else {
-        await updatePost(postId, fields());
+        await updatePost(currentId, fields());
       }
-      const post = await publishPost(postId);
+      const post = await publishPost(currentId);
       applyPost(post);
-      notifications.show({ message: "Published", color: "teal" });
-      if (!id) router.replace(`/admin/posts/${postId}`);
+      notifications.show({ message: "Published", color: "folio" });
+      if (!id) router.replace(`/admin/posts/${currentId}`);
     } catch (err: unknown) {
       setError(messageOf(err));
     } finally {
@@ -155,7 +155,7 @@ export function Editor({ postId }: { postId: string | null }) {
     setBusy("unpublish");
     try {
       applyPost(await unpublishPost(id));
-      notifications.show({ message: "Moved back to draft", color: "teal" });
+      notifications.show({ message: "Moved back to draft", color: "folio" });
     } catch (err: unknown) {
       setError(messageOf(err));
     } finally {
@@ -168,7 +168,7 @@ export function Editor({ postId }: { postId: string | null }) {
     setBusy("delete");
     try {
       await deletePost(id);
-      notifications.show({ message: "Deleted", color: "teal" });
+      notifications.show({ message: "Deleted", color: "folio" });
       router.push("/admin");
     } catch (err: unknown) {
       setError(messageOf(err));
@@ -184,19 +184,15 @@ export function Editor({ postId }: { postId: string | null }) {
     setBusy("cover");
     setError(null);
     try {
-      const firstTag = tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .find(Boolean);
       const result = await generateCover({
         title: title.trim(),
         subtitle: subtitle.trim() || undefined,
-        tag: firstTag,
+        tag: tags[0],
         theme,
       });
       setCover(result.url);
       if (id) applyPost(await updatePost(id, { cover_image_url: result.url }));
-      notifications.show({ message: "Cover generated", color: "teal" });
+      notifications.show({ message: "1200×630 cover generated", color: "folio" });
     } catch (err: unknown) {
       setError(messageOf(err));
     } finally {
@@ -212,7 +208,7 @@ export function Editor({ postId }: { postId: string | null }) {
       const uploaded = await uploadImage(file);
       setCover(uploaded.url);
       if (id) applyPost(await updatePost(id, { cover_image_url: uploaded.url }));
-      notifications.show({ message: "Image uploaded", color: "teal" });
+      notifications.show({ message: "Image uploaded", color: "folio" });
     } catch (err: unknown) {
       setError(messageOf(err));
     } finally {
@@ -227,14 +223,18 @@ export function Editor({ postId }: { postId: string | null }) {
   return (
     <Stack gap="lg">
       <Group justify="space-between">
-        <Title order={2}>{id ? "Edit note" : "New note"}</Title>
+        <Title order={2} style={{ letterSpacing: "-0.02em" }}>
+          {id ? "Edit note" : "New note"}
+        </Title>
         {id ? <StatusBadge status={status} /> : null}
       </Group>
+
       {error ? (
         <Alert color="red" variant="light">
           {error}
         </Alert>
       ) : null}
+
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         <Stack>
           <TextInput label="Title" value={title} onChange={(event) => setTitle(event.currentTarget.value)} required />
@@ -249,11 +249,13 @@ export function Editor({ postId }: { postId: string | null }) {
             value={slug}
             onChange={(event) => setSlug(event.currentTarget.value)}
           />
-          <TextInput
+          <TagsInput
             label="Tags"
-            description="Comma-separated, up to eight."
+            description="Up to eight topics."
+            placeholder="Rust, Writing"
             value={tags}
-            onChange={(event) => setTags(event.currentTarget.value)}
+            onChange={setTags}
+            maxTags={8}
           />
           <Select
             label="Cover theme"
@@ -263,16 +265,34 @@ export function Editor({ postId }: { postId: string | null }) {
             allowDeselect={false}
           />
         </Stack>
-        <Paper withBorder radius="lg" p="md">
+
+        <Paper withBorder radius="md" p="md">
           <Stack>
-            <Text fw={600}>Cover · 1200×630</Text>
+            <Text fw={650}>Cover · 1200×630</Text>
             {cover ? (
               <Image src={cover} alt="" radius="md" mah={220} fit="cover" />
             ) : (
               <Text c="dimmed" size="sm">
-                A cover is drawn when you save, or you can generate one now.
+                Generate a card or drop an image. Covers keep every essay shareable.
               </Text>
             )}
+            <Dropzone
+              onDrop={(files) => void onFile(files[0] ?? null)}
+              accept={IMAGE_MIME_TYPE}
+              maxFiles={1}
+              loading={busy === "upload"}
+              radius="md"
+            >
+              <Group justify="center" gap="sm" mih={84} style={{ pointerEvents: "none" }}>
+                <IconUpload size={18} />
+                <div>
+                  <Text size="sm">Drag image here or click to upload</Text>
+                  <Text size="xs" c="dimmed">
+                    PNG or JPEG
+                  </Text>
+                </div>
+              </Group>
+            </Dropzone>
             <Group>
               <Button
                 variant="default"
@@ -282,31 +302,62 @@ export function Editor({ postId }: { postId: string | null }) {
               >
                 Generate cover
               </Button>
-              <FileButton onChange={(file) => void onFile(file)} accept="image/png,image/jpeg">
-                {(props) => (
-                  <Button {...props} variant="default" leftSection={<IconUpload size={16} />} loading={busy === "upload"}>
-                    Upload image
-                  </Button>
-                )}
-              </FileButton>
             </Group>
           </Stack>
         </Paper>
       </SimpleGrid>
-      <Textarea
-        label="Body"
-        description="Markdown, with fenced code blocks."
-        autosize
-        minRows={14}
-        value={body}
-        onChange={(event) => setBody(event.currentTarget.value)}
-        required
-      />
+
+      <Tabs defaultValue="write" radius="md">
+        <Tabs.List>
+          <Tabs.Tab value="write" leftSection={<IconMarkdown size={14} />}>
+            Write
+          </Tabs.Tab>
+          <Tabs.Tab value="preview">Preview</Tabs.Tab>
+          <Tabs.Tab value="split" visibleFrom="md">
+            Split
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="write" pt="md">
+          <Textarea
+            label="Body"
+            description="Markdown with fenced code blocks."
+            autosize
+            minRows={16}
+            value={body}
+            onChange={(event) => setBody(event.currentTarget.value)}
+            styles={{ input: { fontFamily: "var(--font-mono), ui-monospace, monospace", fontSize: 13.5 } }}
+            required
+          />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="preview" pt="md">
+          <Paper withBorder radius="md" p="lg">
+            {body.trim() ? <MarkdownBody markdown={body} /> : <Text c="dimmed">Nothing to preview yet.</Text>}
+          </Paper>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="split" pt="md">
+          <SimpleGrid cols={2} spacing="md">
+            <Textarea
+              autosize
+              minRows={18}
+              value={body}
+              onChange={(event) => setBody(event.currentTarget.value)}
+              styles={{ input: { fontFamily: "var(--font-mono), ui-monospace, monospace", fontSize: 13.5 } }}
+            />
+            <Paper withBorder radius="md" p="lg" style={{ maxHeight: 640, overflow: "auto" }}>
+              {body.trim() ? <MarkdownBody markdown={body} /> : <Text c="dimmed">Live preview</Text>}
+            </Paper>
+          </SimpleGrid>
+        </Tabs.Panel>
+      </Tabs>
+
       <Group>
         <Button loading={busy === "save"} onClick={() => void save()}>
           Save
         </Button>
-        <Button variant="filled" color="teal" loading={busy === "publish"} onClick={() => void publish()}>
+        <Button variant="filled" color="folio" loading={busy === "publish"} onClick={() => void publish()}>
           Publish
         </Button>
         {id && status !== "draft" ? (
@@ -321,10 +372,11 @@ export function Editor({ postId }: { postId: string | null }) {
         ) : null}
         {status === "published" && slug ? (
           <Button component="a" href={`/posts/${slug}`} variant="subtle" target="_blank">
-            View
+            View live
           </Button>
         ) : null}
       </Group>
+
       <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this note?" centered>
         <Stack>
           <Text size="sm">The public page comes down with it.</Text>

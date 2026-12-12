@@ -26,3 +26,14 @@ export function siteUrl(): string {
 export function siteName(): string {
   return envOr(process.env.NEXT_PUBLIC_SITE_NAME, "Folio");
 }
+
+export function siteDescription(): string {
+  return "Essays and digests from a developer writing desk.";
+}
+
+export function absoluteUrl(path: string): string {
+  const base = siteUrl();
+  if (!path) return base;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}

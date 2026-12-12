@@ -2,7 +2,7 @@
 
 import { createTheme, type MantineColorsTuple } from "@mantine/core";
 
-const teal: MantineColorsTuple = [
+const folio: MantineColorsTuple = [
   "#f0fdfa",
   "#ccfbf1",
   "#99f6e4",
@@ -16,16 +16,35 @@ const teal: MantineColorsTuple = [
 ];
 
 export const theme = createTheme({
-  primaryColor: "teal",
+  primaryColor: "folio",
   primaryShade: { light: 7, dark: 4 },
   fontFamily: 'var(--font-sans), "Segoe UI", sans-serif',
+  fontFamilyMonospace: 'var(--font-mono), ui-monospace, monospace',
   headings: {
-    fontFamily: 'var(--font-serif), Georgia, serif',
-    fontWeight: "560",
+    fontFamily: 'var(--font-sans), "Segoe UI", sans-serif',
+    fontWeight: "650",
+    sizes: {
+      h1: { fontSize: "2.75rem", lineHeight: "1.1" },
+      h2: { fontSize: "1.85rem", lineHeight: "1.2" },
+      h3: { fontSize: "1.35rem", lineHeight: "1.3" },
+    },
   },
   defaultRadius: "md",
-  white: "#f7f4ef",
-  black: "#1c1915",
-  colors: { teal },
+  white: "#fafafa",
+  black: "#0a0a0a",
+  colors: { folio },
   cursorType: "pointer",
+  autoContrast: true,
+  luminanceThreshold: 0.35,
+  other: {
+    readingFont: 'var(--font-reading), Georgia, serif',
+    maxReadWidth: "70ch",
+  },
+  components: {
+    Title: {
+      defaultProps: {
+        c: "var(--mantine-color-text)",
+      },
+    },
+  },
 });
