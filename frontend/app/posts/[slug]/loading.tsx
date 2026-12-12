@@ -1,21 +1,21 @@
-import { Container, Skeleton, Stack } from "@mantine/core";
+import { Skeleton, Stack } from "@mantine/core";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 
 export default function PostLoading() {
   return (
     <div className="folio-shell">
       <SiteHeader />
-      <Container size="lg" py={48} style={{ flex: 1 }}>
-        <Stack gap="md" maw={760}>
-          <Skeleton height={18} width={120} radius="sm" />
-          <Skeleton height={48} width="90%" radius="md" />
-          <Skeleton height={24} width="60%" radius="sm" />
-          <Skeleton height={320} mt="lg" radius="md" />
-          <Skeleton height={18} width="100%" radius="sm" />
-          <Skeleton height={18} width="95%" radius="sm" />
-          <Skeleton height={18} width="88%" radius="sm" />
+      <div className="folio-article" style={{ flex: 1 }}>
+        <Stack gap="md">
+          <Skeleton height={18} width={100} />
+          <Skeleton height={52} width="90%" />
+          <Skeleton height={28} width="65%" />
+          <Skeleton height={280} mt="lg" radius={0} />
+          <Skeleton height={18} width="100%" />
+          <Skeleton height={18} width="95%" />
+          <Skeleton height={18} width="88%" />
         </Stack>
-      </Container>
+      </div>
       <SiteFooter />
     </div>
   );

@@ -1,13 +1,13 @@
 "use client";
 
-import { Button, Group, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Stack, Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { FeaturedPost, PostCard } from "@/components/PostCard";
+import { SidebarStory, StoryRow } from "@/components/PostCard";
 import type { Post, TagCount } from "@/lib/types";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 10;
 
 export function PostBrowser({
   posts,
@@ -40,9 +40,7 @@ export function PostBrowser({
     }
     const counts = new Map<string, number>();
     for (const post of posts) {
-      for (const name of post.tags) {
-        counts.set(name, (counts.get(name) ?? 0) + 1);
-      }
+      for (const name of post.tags) counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
@@ -56,78 +54,67 @@ export function PostBrowser({
         return false;
       }
       if (!needle) return true;
-      const haystack = [post.title, post.subtitle ?? "", post.excerpt, post.tags.join(" ")]
+      return [post.title, post.subtitle ?? "", post.excerpt, post.tags.join(" ")]
         .join(" ")
-        .toLowerCase();
-      return haystack.includes(needle);
+        .toLowerCase()
+        .includes(needle);
     });
   }, [posts, activeTag, query]);
 
-  const featured = filtered[0] ?? null;
-  const rest = filtered.slice(1);
-  const page = rest.slice(0, visibleCount);
-  const canLoadMore = rest.length > visibleCount;
+  const page = filtered.slice(0, visibleCount);
+  const canLoadMore = filtered.length > visibleCount;
+  const picks = posts.slice(0, 4);
 
   return (
-    <Stack gap="xl" mt="xl">
-      <Group justify="space-between" align="flex-end" gap="md" wrap="wrap">
-        <Group gap="xs">
-          <Button
-            size="compact-md"
-            radius="md"
-            variant={activeTag === null ? "filled" : "default"}
-            onClick={() => selectTag(null)}
-          >
-            All
-            <Text span ml={6} size="xs" opacity={0.75}>
-              {posts.length}
-            </Text>
-          </Button>
-          {tagOptions.slice(0, 10).map((tag) => (
-            <Button
+    <div className="folio-feed-layout">
+      <div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+          <button type="button" className="folio-topic-chip" data-active={activeTag === null} onClick={() => selectTag(null)}>
+            For you
+          </button>
+          {tagOptions.slice(0, 12).map((tag) => (
+            <button
               key={tag.name}
-              size="compact-md"
-              radius="md"
-              variant={activeTag === tag.name ? "filled" : "default"}
+              type="button"
+              className="folio-topic-chip"
+              data-active={activeTag === tag.name}
               onClick={() => selectTag(activeTag === tag.name ? null : tag.name)}
             >
               {tag.name}
-              <Text span ml={6} size="xs" opacity={0.75}>
-                {tag.count}
-              </Text>
-            </Button>
+            </button>
           ))}
-        </Group>
+        </div>
+
         <TextInput
-          placeholder="Filter on this page"
+          placeholder="Filter this feed"
           leftSection={<IconSearch size={16} />}
           value={query}
           onChange={(event) => {
             setQuery(event.currentTarget.value);
             setVisibleByKey((current) => ({ ...current, [pageKey]: PAGE_SIZE }));
           }}
-          w={{ base: "100%", sm: 260 }}
-          radius="md"
+          mb="md"
+          radius="xl"
+          variant="filled"
         />
-      </Group>
 
-      {featured ? <FeaturedPost post={featured} /> : null}
+        {page.length > 0 ? (
+          <div>
+            {page.map((post) => (
+              <StoryRow key={post.id} post={post} />
+            ))}
+          </div>
+        ) : (
+          <Text c="dimmed" py="xl">
+            No stories match that filter.
+          </Text>
+        )}
 
-      {page.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
-          {page.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </SimpleGrid>
-      ) : (
-        <Text c="dimmed">No articles match that filter.</Text>
-      )}
-
-      {canLoadMore ? (
-        <Group justify="center">
+        {canLoadMore ? (
           <Button
+            mt="lg"
             variant="default"
-            radius="md"
+            radius="xl"
             onClick={() =>
               setVisibleByKey((current) => ({
                 ...current,
@@ -135,10 +122,38 @@ export function PostBrowser({
               }))
             }
           >
-            Load more
+            Show more
           </Button>
-        </Group>
-      ) : null}
-    </Stack>
+        ) : null}
+      </div>
+
+      <aside className="folio-sidebar">
+        <Stack gap={36} style={{ position: "sticky", top: 80 }}>
+          <div>
+            <h2>Staff Picks</h2>
+            <div className="folio-sidebar-list">
+              {picks.map((post) => (
+                <SidebarStory key={post.id} post={post} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <h2>Recommended topics</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {tagOptions.slice(0, 8).map((tag) => (
+                <button
+                  key={tag.name}
+                  type="button"
+                  className="folio-topic-chip"
+                  onClick={() => selectTag(tag.name)}
+                >
+                  {tag.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Stack>
+      </aside>
+    </div>
   );
 }

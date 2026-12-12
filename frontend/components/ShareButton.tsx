@@ -10,7 +10,7 @@ export function ShareButton({ url }: { url: string }) {
       await navigator.clipboard.writeText(url);
       notifications.show({
         title: "Link copied",
-        message: "Article URL is on your clipboard.",
+        message: "Story URL is on your clipboard.",
         color: "folio",
       });
     } catch {
@@ -23,7 +23,14 @@ export function ShareButton({ url }: { url: string }) {
   }
 
   return (
-    <Button variant="default" radius="md" size="compact-md" leftSection={<IconLink size={15} />} onClick={() => void copy()}>
+    <Button
+      variant="subtle"
+      color="gray"
+      radius="xl"
+      size="compact-md"
+      leftSection={<IconLink size={15} />}
+      onClick={() => void copy()}
+    >
       Copy link
     </Button>
   );

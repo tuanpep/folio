@@ -6,18 +6,18 @@ import "./globals.css";
 
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import type { Metadata } from "next";
-import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { siteDescription, siteName, siteUrl } from "@/lib/format";
 
-const sans = Plus_Jakarta_Sans({
+const sans = Source_Sans_3({
   subsets: ["latin"],
   variable: "--font-sans",
 });
 
-const reading = Newsreader({
+const serif = Source_Serif_4({
   subsets: ["latin"],
-  variable: "--font-reading",
+  variable: "--font-serif",
   style: ["normal", "italic"],
 });
 
@@ -55,11 +55,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      {...mantineHtmlProps}
-      className={`${sans.variable} ${reading.variable} ${mono.variable}`}
-    >
+    <html lang="en" {...mantineHtmlProps} className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <head>
         <ColorSchemeScript defaultColorScheme="light" />
       </head>

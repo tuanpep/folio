@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/admin", label: "Posts" },
-  { href: "/admin/posts/new", label: "New note" },
+  { href: "/admin", label: "Stories" },
+  { href: "/admin/posts/new", label: "New story" },
 ];
 
 export function AdminNav() {
@@ -20,9 +20,10 @@ export function AdminNav() {
             key={link.href}
             component={Link}
             href={link.href}
-            radius="md"
+            radius="xl"
             size="compact-md"
             variant={active ? "filled" : "default"}
+            color={active ? "folio" : undefined}
           >
             {link.label}
           </Button>
