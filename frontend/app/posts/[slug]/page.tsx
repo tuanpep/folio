@@ -1,9 +1,11 @@
+import { Badge, Container, Group, Image, Skeleton, Stack, Text, Title } from "@mantine/core";
+import { IconClock } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { MarkdownBody } from "@/components/MarkdownBody";
+import { NextLink } from "@/components/NextLink";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { ApiError, getPublishedPost } from "@/lib/api";
 import { formatDate, readingLabel, siteName } from "@/lib/format";
@@ -49,9 +51,9 @@ export async function generateMetadata({
 
 export default function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="folio-shell">
       <SiteHeader />
-      <Suspense fallback={<div className="mx-auto mt-16 h-96 w-full max-w-3xl animate-pulse rounded-3xl bg-[#ebe4d8]" />}>
+      <Suspense fallback={<Skeleton height={420} mx="auto" mt="xl" maw={760} radius="lg" />}>
         <Article params={params} />
       </Suspense>
       <SiteFooter />
@@ -81,34 +83,38 @@ async function Article({ params }: { params: Promise<{ slug: string }> }) {
   };
 
   return (
-    <article className="mx-auto w-full max-w-3xl flex-1 px-5 py-12">
+    <Container component="article" size="sm" py={48} style={{ flex: 1 }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Link href="/" className="text-sm text-pine-deep hover:underline">
+      <NextLink href="/" size="sm">
         All notes
-      </Link>
-      <div className="mt-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-pine">
+      </NextLink>
+      <Group gap={6} mt="lg">
         {post.tags.map((tag) => (
-          <span key={tag}>{tag}</span>
+          <Badge key={tag} variant="light" color="teal">
+            {tag}
+          </Badge>
         ))}
-      </div>
-      <h1 className="mt-3 font-serif text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
+      </Group>
+      <Title order={1} mt="sm" fz={{ base: 36, sm: 48 }} lh={1.1}>
         {post.title}
-      </h1>
-      {post.subtitle ? <p className="mt-4 text-xl text-[#3f3a33]">{post.subtitle}</p> : null}
-      <p className="mt-4 text-sm text-muted">
-        {formatDate(post.published_at)} · {readingLabel(post.reading_time_minutes)}
-      </p>
-      {post.cover_image_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={post.cover_image_url}
-          alt=""
-          className="mt-8 aspect-[1200/630] w-full rounded-3xl object-cover"
-        />
+      </Title>
+      {post.subtitle ? (
+        <Text mt="md" size="xl" c="dimmed">
+          {post.subtitle}
+        </Text>
       ) : null}
-      <div className="mt-10">
+      <Group gap="xs" mt="md" c="dimmed">
+        <IconClock size={16} />
+        <Text size="sm">
+          {formatDate(post.published_at)} · {readingLabel(post.reading_time_minutes)}
+        </Text>
+      </Group>
+      {post.cover_image_url ? (
+        <Image src={post.cover_image_url} alt="" mt="xl" radius="lg" mah={420} fit="cover" />
+      ) : null}
+      <Stack mt="xl">
         <MarkdownBody markdown={post.body_markdown} />
-      </div>
-    </article>
+      </Stack>
+    </Container>
   );
 }

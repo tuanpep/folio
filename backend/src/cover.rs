@@ -1,8 +1,8 @@
-//! Branded 1200×630 social and Open Graph cards.
+//! Branded 1200×630 Open Graph cover cards.
 //!
 //! Every post can render one of these from its title, even when the author
-//! never uploads a photo. An optional background image (from the AI hook)
-//! is cropped to the same frame and given a left-side scrim so the type stays sharp.
+//! never uploads a photo. An optional background image is cropped to the same
+//! frame and given a left-side scrim so the type stays sharp.
 
 use std::sync::OnceLock;
 

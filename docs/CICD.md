@@ -11,4 +11,4 @@ Environment `production` with secrets: `VPS_HOST`, `VPS_USER` (`deploy`), `VPS_S
 
 ## Server layout (/opt/folio, owned by the `deploy` user)
 
-Never sent or deleted by the workflow: `.env`, `caddy/auth.caddy`, `data/`, `backups/`, `deploy.log`. Only `docker-compose.yml` and `Caddyfile` are copied.
+Never sent or deleted by the workflow: `.env` (including `BOT_API_TOKEN`), `caddy/auth.caddy`, `data/`, `backups/`, `deploy.log`. Only `docker-compose.yml` and `Caddyfile` are copied. `/api/bot/*` is proxied without Caddy basic auth; the API checks the bearer token. `/admin` and `/api/admin` stay behind basic auth.

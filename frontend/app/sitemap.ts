@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getPublishedPosts } from "@/lib/api";
+import { siteUrl } from "@/lib/format";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const site = siteUrl();
   const entries: MetadataRoute.Sitemap = [
     { url: site, changeFrequency: "daily", priority: 1 },
   ];

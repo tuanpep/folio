@@ -113,26 +113,6 @@ pub fn normalize_tags(tags: &[String]) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-pub fn sentences(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut current = String::new();
-    for ch in text.chars() {
-        current.push(ch);
-        if matches!(ch, '.' | '!' | '?') {
-            let sentence = current.trim().to_string();
-            current.clear();
-            if sentence.chars().count() > 24 {
-                out.push(sentence);
-            }
-        }
-    }
-    let tail = current.trim();
-    if tail.chars().count() > 24 {
-        out.push(tail.to_string());
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

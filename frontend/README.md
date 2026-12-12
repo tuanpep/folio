@@ -1,6 +1,6 @@
 # Folio frontend
 
-Next.js App Router site for the public blog and the publishing desk. Setup, Facebook credentials, and the optional AI keys are documented in the repository [README](../README.md).
+Next.js App Router site for the public blog and the writing desk. The UI is Mantine (`@mantine/core`, `@mantine/hooks`, `@mantine/notifications`). Setup and the bot API are documented in the repository [README](../README.md).
 
 ```bash
 npm install

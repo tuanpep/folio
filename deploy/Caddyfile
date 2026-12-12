@@ -2,6 +2,13 @@
 :80 {
 	encode zstd gzip
 
+	# /api/bot/* authenticates with Authorization: Bearer BOT_API_TOKEN.
+	# Proxy it straight to the API and do not wrap it in Caddy basic auth.
+	@bot path /api/bot /api/bot/*
+	handle @bot {
+		reverse_proxy backend:8080
+	}
+
 	@admin path /admin /admin/* /api/admin /api/admin/*
 	basic_auth @admin {
 		import /etc/caddy/auth.caddy

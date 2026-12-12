@@ -3,7 +3,7 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
-use crate::db;
+use crate::db::{self, PostFilter};
 use crate::error::AppError;
 use crate::media;
 use crate::models::{HealthResponse, Post};
@@ -12,8 +12,6 @@ use crate::state::AppState;
 pub async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
     Json(HealthResponse {
         ok: true,
-        facebook_mode: state.config.facebook_mode(),
-        ai_configured: state.config.ai_configured(),
         site_name: state.config.site_name.clone(),
         site_url: state.config.site_url.clone(),
     })
@@ -22,7 +20,17 @@ pub async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
 pub async fn list_posts(
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let posts = db::list_posts(&state.db, true).await?;
+    let posts = db::list_posts(
+        &state.db,
+        &PostFilter {
+            published_only: true,
+            status: None,
+            tag: None,
+            limit: None,
+            offset: 0,
+        },
+    )
+    .await?;
     Ok(Json(serde_json::json!({ "posts": posts })))
 }
 
@@ -35,6 +43,11 @@ pub async fn get_post(
         .filter(|post| post.status == "published")
         .ok_or(AppError::NotFound)?;
     Ok(Json(post))
+}
+
+pub async fn list_tags(State(state): State<AppState>) -> Result<Json<serde_json::Value>, AppError> {
+    let tags = db::list_published_tags(&state.db).await?;
+    Ok(Json(serde_json::json!({ "tags": tags })))
 }
 
 pub async fn media(

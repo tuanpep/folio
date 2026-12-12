@@ -11,6 +11,8 @@ pub enum AppError {
     BadRequest(String),
     #[error("unauthorized")]
     Unauthorized,
+    #[error("service unavailable")]
+    Unavailable,
     #[error("{0}")]
     Internal(String),
 }
@@ -31,6 +33,7 @@ impl IntoResponse for AppError {
             Self::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
             Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message.clone()),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, self.to_string()),
+            Self::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, self.to_string()),
             Self::Internal(message) => {
                 tracing::error!(error = %message, "request failed");
                 (

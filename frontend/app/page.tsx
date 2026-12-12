@@ -1,26 +1,29 @@
-import { Suspense } from "react";
+import { Container, Skeleton, Stack, Text, Title } from "@mantine/core";
 import { connection } from "next/server";
-import { PostCard } from "@/components/PostCard";
+import { Suspense } from "react";
+import { PostBrowser } from "@/components/PostBrowser";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { ApiError, getPublishedPosts } from "@/lib/api";
 import type { Post } from "@/lib/types";
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="folio-shell">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-12">
-        <p className="text-xs uppercase tracking-[0.22em] text-clay">Writing</p>
-        <h1 className="mt-3 max-w-3xl font-serif text-5xl leading-[1.05] tracking-tight text-ink sm:text-6xl">
+      <Container component="main" size="lg" py={56} style={{ flex: 1 }}>
+        <Text size="xs" tt="uppercase" c="teal" fw={700} style={{ letterSpacing: "0.18em" }}>
+          Writing
+        </Text>
+        <Title order={1} mt="sm" maw={760} fz={{ base: 44, sm: 60 }} lh={1.05}>
           Notes from the build.
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg text-[#4e4840]">
-          Essays with a cover, a reading time, and a Facebook post that is ready when the essay is.
-        </p>
-        <Suspense fallback={<PostListFallback />}>
+        </Title>
+        <Text mt="md" maw={640} size="lg" c="dimmed">
+          Essays with a cover, a reading time, and a page that is ready when the note is.
+        </Text>
+        <Suspense fallback={<Skeleton height={280} mt="xl" radius="lg" />}>
           <PostIndex />
         </Suspense>
-      </main>
+      </Container>
       <SiteFooter />
     </div>
   );
@@ -42,36 +45,23 @@ async function PostIndex() {
 
   if (offline) {
     return (
-      <p className="mt-12 rounded-2xl border border-line bg-card px-5 py-4 text-[#4e4840]">
-        The writing API is not running. Start it with <code className="font-mono">cargo run</code> in{" "}
-        <code className="font-mono">backend/</code>.
-      </p>
+      <Text mt="xl" p="md" style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 16 }}>
+        The writing API is not running. Start it with <code>cargo run</code> in <code>backend/</code>.
+      </Text>
     );
   }
 
   if (posts.length === 0) {
     return (
-      <p className="mt-12 rounded-2xl border border-dashed border-line bg-card px-5 py-8 text-[#4e4840]">
-        Nothing published yet. Open the desk and ship the first note.
-      </p>
+      <Stack
+        mt="xl"
+        p="xl"
+        style={{ border: "1px dashed var(--mantine-color-default-border)", borderRadius: 16 }}
+      >
+        <Text c="dimmed">Nothing published yet. Open the desk and ship the first note.</Text>
+      </Stack>
     );
   }
 
-  const [featured, ...rest] = posts;
-  return (
-    <div className="mt-12 space-y-8">
-      {featured ? <PostCard post={featured} featured /> : null}
-      {rest.length > 0 ? (
-        <div className="grid gap-8 md:grid-cols-2">
-          {rest.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function PostListFallback() {
-  return <div className="mt-12 h-72 animate-pulse rounded-3xl bg-[#ebe4d8]" />;
+  return <PostBrowser posts={posts} />;
 }

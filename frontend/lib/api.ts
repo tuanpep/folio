@@ -1,4 +1,4 @@
-import type { CoverResult, EnhanceResult, Health, Post, SocialDelivery } from "./types";
+import type { CoverResult, Health, Post, TagCount } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -53,6 +53,10 @@ export function getPublishedPost(slug: string) {
   return serverGet<Post>(`/api/posts/${encodeURIComponent(slug)}`);
 }
 
+export function getTags() {
+  return serverGet<{ tags: TagCount[] }>("/api/tags");
+}
+
 export function getHealth() {
   return clientSend<Health>("/api/health");
 }
@@ -83,22 +87,12 @@ export function deletePost(id: string) {
   return clientSend<{ deleted: string }>(`/api/admin/posts/${id}`, { method: "DELETE" });
 }
 
-export function publishPost(id: string, body: Record<string, unknown>) {
-  return clientSend<Post>(`/api/admin/posts/${id}/publish`, {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+export function publishPost(id: string) {
+  return clientSend<Post>(`/api/admin/posts/${id}/publish`, { method: "POST" });
 }
 
 export function unpublishPost(id: string) {
   return clientSend<Post>(`/api/admin/posts/${id}/unpublish`, { method: "POST" });
-}
-
-export function enhancePost(body: Record<string, unknown>) {
-  return clientSend<EnhanceResult>("/api/admin/enhance", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
 }
 
 export function generateCover(body: Record<string, unknown>) {
@@ -108,26 +102,14 @@ export function generateCover(body: Record<string, unknown>) {
   });
 }
 
-export function generateAiCover(body: Record<string, unknown>) {
-  return clientSend<CoverResult>("/api/admin/images/generate", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
 export async function uploadImage(file: File) {
   const body = new FormData();
   body.set("file", file);
-  return clientSend<{ url: string; bytes: number; content_type: string }>("/api/admin/uploads", {
-    method: "POST",
-    body,
-  });
-}
-
-export function listDeliveries() {
-  return clientSend<{ deliveries: SocialDelivery[] }>("/api/admin/social");
-}
-
-export function retryDelivery(id: string) {
-  return clientSend<SocialDelivery>(`/api/admin/social/${id}/retry`, { method: "POST" });
+  return clientSend<{ url: string; bytes: number; content_type: string; width: number; height: number }>(
+    "/api/admin/uploads",
+    {
+      method: "POST",
+      body,
+    },
+  );
 }

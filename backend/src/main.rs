@@ -4,7 +4,6 @@ use folio::config::AppConfig;
 use folio::routes::router;
 use folio::seed;
 use folio::state::AppState;
-use folio::worker;
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
 
@@ -19,24 +18,20 @@ async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
     let config = AppConfig::from_env()?;
-    let facebook_mode = config.facebook_mode();
-    let ai = config.ai_configured();
+    let bot = config.bot_configured();
     let addr = config.bind_addr.clone();
     let state = AppState::new(config).await?;
     if state.config.seed_demo {
         seed::seed_if_empty(&state).await?;
     }
 
-    tracing::info!(%addr, facebook = facebook_mode, ai, "folio listening");
-    if facebook_mode == "dry_run" {
-        tracing::info!(
-            "Facebook credentials are not set; publishes are validated and stored as dry_run"
-        );
+    tracing::info!(%addr, bot, "folio listening");
+    if !bot {
+        tracing::warn!("BOT_API_TOKEN is unset; /api/bot/* returns 503 until it is configured");
     }
 
-    let app = router(state.clone()).layer(TraceLayer::new_for_http());
+    let app = router(state).layer(TraceLayer::new_for_http());
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    tokio::spawn(worker::run(state));
     axum::serve(listener, app).await?;
     Ok(())
 }

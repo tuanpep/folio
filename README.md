@@ -1,13 +1,11 @@
 # Folio
 
-A writing desk for a developer who publishes essays and wants a polished, image-backed post on a Facebook Page without pasting the essay into the composer.
-
-The public site is a Next.js blog. The API is Rust (Axum, Tokio, SQLite). Covers, social copy, and Page delivery all run on the API, including a dry-run mode that needs no Facebook credentials.
+A writing desk and a public blog. The site is a Next.js app styled with Mantine. The API is Rust (Axum, Tokio, SQLite). Grok Bot publishes through a bearer-token REST API at `/api/bot/*`.
 
 ## Layout
 
 ```
-frontend/   Next.js App Router, TypeScript, Tailwind CSS
+frontend/   Next.js App Router, TypeScript, Mantine
 backend/    Axum, Tokio, SQLite via sqlx (migrations run on startup)
 ```
 
@@ -36,57 +34,91 @@ An empty database is seeded with two sample essays. Set `SEED_DEMO=false` to sta
 
 The Next server proxies `/api` and `/media` to the Rust process, so the browser stays on one origin. Open Graph images use the same paths.
 
-## Facebook Page
+Optional `ADMIN_TOKEN` (and the matching `NEXT_PUBLIC_ADMIN_TOKEN`) requires `Authorization: Bearer …` on `/api/admin`. Leave both unset for local use. In production, Caddy also puts `/admin` and `/api/admin` behind HTTP basic auth. `/api/bot/*` is not behind that basic auth; it checks `BOT_API_TOKEN` itself.
 
-Leave the credentials empty to rehearse the whole workflow. Publish still validates the post, stores the Graph API request, and marks the delivery `dry_run`. The desk shows the payload and a retry button.
+## Bot API
 
-To post for real, create a Page access token with `pages_manage_posts`, `pages_read_engagement`, and `pages_show_list`, then set:
+Set `BOT_API_TOKEN` in `backend/.env` (the deploy Compose file loads it from `env_file: .env`). Every `/api/bot/*` route requires:
 
-```bash
-FACEBOOK_PAGE_ID=your-page-id
-FACEBOOK_PAGE_ACCESS_TOKEN=your-page-token
+```
+Authorization: Bearer <BOT_API_TOKEN>
 ```
 
-Restart the API after changing either value. Image posts go to:
+The token is compared in constant time. A missing or wrong token is `401`. If `BOT_API_TOKEN` is unset or empty, the routes return `503`.
 
-`POST https://graph.facebook.com/v21.0/{page_id}/photos`
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/bot/posts` | List posts. Optional `status` (`draft`, `published`, `scheduled`), `tag`, `limit` (1–100, default 50), `offset`. |
+| `GET` | `/api/bot/posts/:id` | One post, by id or slug. |
+| `POST` | `/api/bot/posts` | Create a post. |
+| `PATCH` | `/api/bot/posts/:id` | Update fields, publish, unpublish, or regenerate the cover. |
+| `DELETE` | `/api/bot/posts/:id` | Delete a post. |
+| `POST` | `/api/bot/media` | Multipart image upload (`file`). Returns the public path and metadata. |
+| `POST` | `/api/bot/covers` | Draw a 1200×630 PNG from a title and return its URL. |
 
-Text or link posts go to:
+Create body:
 
-`POST https://graph.facebook.com/v21.0/{page_id}/feed`
+```json
+{
+  "title": "Shipping a Rust API",
+  "slug": "shipping-a-rust-api",
+  "subtitle": "Optional",
+  "excerpt": "Optional",
+  "body_markdown": "Optional markdown",
+  "tags": ["Rust"],
+  "status": "draft",
+  "cover_image_url": "/media/existing.png",
+  "auto_cover": true,
+  "theme": "ink"
+}
+```
 
-The stored payload redacts `access_token`. A background worker publishes scheduled notes and retries transient Graph errors with exponential backoff. Attempts, external ids, and errors are kept in SQLite.
+`title` is required. `status` is `"draft"` (default) or `"published"`. `auto_cover: true` draws a 1200×630 PNG and stores it on the post. `theme` is `ink`, `ocean`, `ember`, `forest`, or `dusk`. On `PATCH`, `status` publishes or unpublishes, and `auto_cover: true` draws a new cover from the current title, subtitle, and tags.
 
-Optional `ADMIN_TOKEN` (and the matching `NEXT_PUBLIC_ADMIN_TOKEN`) requires `Authorization: Bearer …` on `/api/admin`. Leave both unset for local use.
+```bash
+export BOT_API_TOKEN=replace-me
+export API=http://127.0.0.1:8080
 
-## AI, and the fallback when it is off
+curl -sS -H "Authorization: Bearer $BOT_API_TOKEN" "$API/api/bot/posts?status=draft&limit=20"
 
-`OPENAI_API_KEY` turns on two hooks. Both keep working with the key unset.
+curl -sS -X POST "$API/api/bot/posts" \
+  -H "Authorization: Bearer $BOT_API_TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"title":"Hello from the bot","body_markdown":"A short note.","tags":["Notes"],"status":"published","auto_cover":true}'
 
-- **Make the output better for post** calls a chat-completions compatible API (`OPENAI_BASE_URL`, `OPENAI_MODEL`) and asks for a hook, short paragraphs, bullets, a takeaway, and hashtags. The canonical essay URL is appended. If the key is missing or the reply is unusable, a deterministic formatter builds the same shape from the title, subtitle, lists, and headings.
-- **Try AI image** calls an images API (`OPENAI_IMAGE_MODEL`). The result is cropped to 1200×630 and the title is drawn on top. If the key is missing or the provider errors, the built-in cover generator draws the card instead.
+curl -sS -X POST "$API/api/bot/covers" \
+  -H "Authorization: Bearer $BOT_API_TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"title":"Hello from the bot","subtitle":"A card","tags":["Notes"],"theme":"ocean"}'
 
-Every new note gets a 1200×630 cover even when you never upload a file. Themes: `ink`, `ocean`, `ember`, `forest`, `dusk`.
+curl -sS -X POST "$API/api/bot/media" \
+  -H "Authorization: Bearer $BOT_API_TOKEN" \
+  -F 'file=@cover.png;type=image/png'
+```
 
-## Adding another network
+`url` is the site path (`/media/….png`). `public_url` prefixes `PUBLIC_BASE_URL`. Store `url` in `cover_image_url` so the blog can render it.
 
-`SocialPublisher` in `backend/src/publisher` is the extension point for X, LinkedIn, or Threads. Implement the trait, register the publisher in `PublisherSet::from_config`, and the existing queue, retries, and delivery log pick it up. The admin API already stores a `platform` on each delivery.
+Public routes stay open: `GET /api/health`, `GET /health`, `GET /api/posts`, `GET /api/posts/:slug`, `GET /api/tags`, `GET /media/*`.
+
+## Covers
+
+Every new note from the desk gets a 1200×630 cover even when you never upload a file. Themes: `ink`, `ocean`, `ember`, `forest`, `dusk`. The bot only draws one when `auto_cover` is true, or when you call `POST /api/bot/covers`.
 
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, then `npm ci`, `typecheck`, `lint`, `build`. The aggregate **CI OK** job is the required status check on `main`.
 - **Deploy** (`.github/workflows/deploy.yml`) runs after CI passes on `main` (or manually from the Actions tab). GitHub Actions builds the backend and frontend images and pushes them to GHCR (`ghcr.io/tuanpep/folio-backend`, `ghcr.io/tuanpep/folio-frontend`, tagged `latest` and the commit SHA). The VPS only receives `docker-compose.yml` and the `Caddyfile`, pulls the images, and restarts with `docker compose up -d --wait`; the job then health-checks `/api/health` and `/`. Nothing compiles on the VPS. Runs are serialized in the `production-vps` concurrency group and never cancelled.
 - **Dependabot** opens weekly updates for cargo, npm, GitHub Actions and Docker.
-- `deploy/` holds the production Compose file, Caddyfile and Dockerfiles. Secrets (`.env`, the Caddy basic-auth file) live only on the server.
+- `deploy/` holds the production Compose file, Caddyfile and Dockerfiles. Secrets (`.env`, including `BOT_API_TOKEN`, and the Caddy basic-auth file) live only on the server.
 
 Setup details: [docs/CICD.md](docs/CICD.md).
 
 ## Checks
 
 ```bash
-cd backend && cargo test && cargo build
-cd frontend && npm run typecheck && npm run lint && npm run build
-# with the API already running, and no Facebook credentials set:
+cd backend && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+cd frontend && npm ci && npm run typecheck && npm run lint && npm run build
+# with the API already running:
 ./scripts/smoke.sh
 ```
 

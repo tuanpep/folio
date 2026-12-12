@@ -1,5 +1,7 @@
 mod admin;
+mod bot;
 mod public;
+mod util;
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::{header, Method, StatusCode};
@@ -30,8 +32,10 @@ pub fn router(state: AppState) -> Router {
         .route("/api/health", get(public::health))
         .route("/api/posts", get(public::list_posts))
         .route("/api/posts/{slug}", get(public::get_post))
+        .route("/api/tags", get(public::list_tags))
         .route("/media/{file}", get(public::media))
         .nest("/api/admin", admin::router())
+        .nest("/api/bot", bot::router())
         .fallback(not_found)
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .layer(cors)
