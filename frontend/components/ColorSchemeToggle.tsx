@@ -13,9 +13,10 @@ export function ColorSchemeToggle() {
 
   return (
     <ActionIcon
-      variant="default"
+      variant="subtle"
       size="lg"
-      radius="md"
+      radius="xl"
+      color="gray"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setColorScheme(dark ? "light" : "dark")}
     >

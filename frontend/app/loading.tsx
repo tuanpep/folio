@@ -1,18 +1,18 @@
-import { Container, Skeleton, Stack } from "@mantine/core";
+import { Skeleton, Stack } from "@mantine/core";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 
 export default function Loading() {
   return (
     <div className="folio-shell">
       <SiteHeader />
-      <Container size="lg" py={56} style={{ flex: 1 }}>
-        <Stack gap="md">
-          <Skeleton height={18} width={120} radius="sm" />
-          <Skeleton height={56} width="70%" radius="md" />
-          <Skeleton height={24} width="50%" radius="sm" />
-          <Skeleton height={320} mt="xl" radius="md" />
+      <div style={{ width: "min(100%, 728px)", margin: "40px auto", padding: "0 24px", flex: 1 }}>
+        <Stack gap="lg">
+          <Skeleton height={28} width="35%" radius="xl" />
+          <Skeleton height={88} radius="sm" />
+          <Skeleton height={88} radius="sm" />
+          <Skeleton height={88} radius="sm" />
         </Stack>
-      </Container>
+      </div>
       <SiteFooter />
     </div>
   );

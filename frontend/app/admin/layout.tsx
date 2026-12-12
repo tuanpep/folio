@@ -1,4 +1,4 @@
-import { Container, Stack, Text, Title } from "@mantine/core";
+import { Text } from "@mantine/core";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/AdminNav";
@@ -13,32 +13,49 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="folio-shell">
       <SiteHeader desk />
-      <Container size="lg" py="xl" style={{ flex: 1, width: "100%", maxWidth: "100%", overflowX: "clip" }}>
-        <Stack gap="lg">
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              gap: 16,
-              alignItems: "flex-end",
-            }}
-          >
-            <div>
-              <Text size="xs" tt="uppercase" c="folio" fw={700} style={{ letterSpacing: "0.16em" }}>
-                Desk
-              </Text>
-              <Title order={1} mt={4} fz={34} style={{ letterSpacing: "-0.03em" }}>
-                Write the note.
-              </Title>
-            </div>
-            <Suspense>
-              <AdminNav />
-            </Suspense>
+      <main
+        style={{
+          flex: 1,
+          width: "min(100%, 1080px)",
+          margin: "0 auto",
+          padding: "32px 24px 64px",
+          overflowX: "clip",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            gap: 16,
+            alignItems: "flex-end",
+            marginBottom: 28,
+            paddingBottom: 20,
+            borderBottom: "1px solid var(--folio-border)",
+          }}
+        >
+          <div>
+            <Text size="sm" c="dimmed">
+              Writing desk
+            </Text>
+            <h1
+              style={{
+                margin: "4px 0 0",
+                fontFamily: "var(--folio-read)",
+                fontWeight: 400,
+                fontSize: "2rem",
+                letterSpacing: "-0.02em",
+              }}
+            >
+              Your stories
+            </h1>
           </div>
-          {children}
-        </Stack>
-      </Container>
+          <Suspense>
+            <AdminNav />
+          </Suspense>
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

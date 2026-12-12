@@ -1,6 +1,6 @@
-import { Badge, Card, Container, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
-import { connection } from "next/server";
+import { Text } from "@mantine/core";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { NextLink } from "@/components/NextLink";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { ApiError, getPublishedPosts, getTags } from "@/lib/api";
@@ -8,7 +8,7 @@ import type { Post, TagCount } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Topics",
-  description: "Browse Folio essays by topic.",
+  description: "Browse Folio stories by topic.",
 };
 
 export default async function TopicsPage() {
@@ -29,15 +29,15 @@ export default async function TopicsPage() {
   return (
     <div className="folio-shell">
       <SiteHeader />
-      <Container component="main" size="lg" py={{ base: 40, sm: 56 }} style={{ flex: 1 }}>
-        <Text size="xs" tt="uppercase" c="folio" fw={700} style={{ letterSpacing: "0.16em" }}>
-          Topics
+      <main style={{ flex: 1, width: "min(100%, 728px)", margin: "0 auto", padding: "48px 24px 80px" }}>
+        <Text size="sm" c="dimmed" mb={8}>
+          Explore topics
         </Text>
-        <Title order={1} mt="sm" fz={{ base: 36, sm: 48 }} style={{ letterSpacing: "-0.03em" }}>
-          Browse by subject.
-        </Title>
-        <Text mt="md" c="dimmed" maw={560}>
-          Tags are collected from published essays. Open a topic to jump into matching articles.
+        <h1 className="folio-article__title" style={{ fontSize: "2.4rem" }}>
+          Topics
+        </h1>
+        <Text mt="md" c="dimmed" maw={520}>
+          Follow a subject to reshape the home feed. Counts reflect published stories only.
         </Text>
 
         {offline ? (
@@ -49,7 +49,7 @@ export default async function TopicsPage() {
             No topics yet.
           </Text>
         ) : (
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" mt="xl">
+          <div style={{ marginTop: 36, display: "flex", flexDirection: "column" }}>
             {tags.map((tag) => {
               const sample = posts.find((post) =>
                 post.tags.some((name) => name.toLowerCase() === tag.name.toLowerCase()),
@@ -60,31 +60,33 @@ export default async function TopicsPage() {
                   href={`/?tag=${encodeURIComponent(tag.name)}`}
                   underline="never"
                   c="inherit"
-                  style={{ display: "block" }}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 24,
+                    padding: "22px 0",
+                    borderBottom: "1px solid var(--folio-border)",
+                  }}
                 >
-                  <Card withBorder padding="lg" radius="md" className="folio-card" h="100%">
-                    <Stack gap="sm">
-                      <Group justify="space-between">
-                        <Title order={3} fz="1.2rem">
-                          {tag.name}
-                        </Title>
-                        <Badge variant="light" color="folio" radius="sm">
-                          {tag.count}
-                        </Badge>
-                      </Group>
-                      {sample ? (
-                        <Text size="sm" c="dimmed" lineClamp={2}>
-                          Latest: {sample.title}
-                        </Text>
-                      ) : null}
-                    </Stack>
-                  </Card>
+                  <div>
+                    <Text fw={700} style={{ fontFamily: "var(--folio-read)", fontSize: "1.25rem" }}>
+                      {tag.name}
+                    </Text>
+                    {sample ? (
+                      <Text size="sm" c="dimmed" mt={4} lineClamp={1}>
+                        {sample.title}
+                      </Text>
+                    ) : null}
+                  </div>
+                  <Text size="sm" c="dimmed" style={{ whiteSpace: "nowrap" }}>
+                    {tag.count} {tag.count === 1 ? "story" : "stories"}
+                  </Text>
                 </NextLink>
               );
             })}
-          </SimpleGrid>
+          </div>
         )}
-      </Container>
+      </main>
       <SiteFooter />
     </div>
   );
